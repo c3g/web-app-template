@@ -22,11 +22,12 @@ read it once first, then go to the file for your role:
 Apps run as podman containers, as systemd user services under the `genome` user, on the shared
 webapp VM (`172.16.8.75`) — all apps and their databases currently run on that one host. A
 separate VM runs nginx as the shared edge: every app gets a subdomain under
-`*.c3g-app.sd4h.ca`, reverse-proxied there. Postgres is the only supported database. COmanage is
-the one identity source behind every app that needs a login.
+`*.c3g-app.sd4h.ca`, reverse-proxied there. A shared Postgres server also runs on the webapp VM:
+an app can use it (with its own database and role), or run any database it likes inside its own
+container. COmanage is the one identity source behind every app that needs a login.
 
-Every app fits one of four patterns, from simplest to most involved — nginx and Postgres are
-constant across all of them, and only the identity path changes. Each diagram below shows
+Every app fits one of four patterns, from simplest to most involved — nginx is constant across
+all of them, and only the identity path changes. Each diagram below shows
 exactly what that tier has, no more (the criteria for picking one are in
 [Authentication & authorization](#authentication--authorization) below):
 

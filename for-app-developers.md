@@ -12,12 +12,20 @@ is needed.
 
 ## DB
 
-If you need a database for the app, make sure that it is compatible with Postgres, it is the
-only supported DB for now.
+If your app needs a database, you have two options:
 
-Make sure that the app is able to read the username and the password, the location and name of
-the database from environment variables or from a podman secret (see
-[Secrets](#secrets) below — this is what most apps should actually use for the password part).
+- **Use the shared Postgres server** on the webapp VM. A maintainer creates a database and a user
+  for your app (see
+  [for-maintainers.md](./for-maintainers.md#creating-a-new-user-and-database-in-postgres)), and
+  your app connects to it over the network.
+- **Run your own database inside your app's container**, with any engine (SQLite, MongoDB,
+  another Postgres...). Store its files under `/data` (see [Data](#data) below), so they are on
+  the app's backed-up volume.
+
+If you use the shared Postgres server, make sure that the app is able to read the username and
+the password, the location and name of the database from environment variables or from a podman
+secret (see [Secrets](#secrets) below — this is what most apps should actually use for the
+password part).
 
 Something in a single var like `MY_APP_DATABASE_URI`
 ```bash
@@ -185,7 +193,7 @@ deploy (or a change to how the app runs), share:
   above) and whether your app uses the default release-publish trigger or the
   continuous-deployment variant — it decides which tag (a version, or `latest`) they should
   expect to see move.
-- Your database requirements (see [DB](#db) above) and the exact secret names and target env
+- Your database choice and requirements (see [DB](#db) above) and the exact secret names and target env
   vars you need (see [Secrets](#secrets) above), if you haven't already agreed on those.
 
 ## Authentication & authorization

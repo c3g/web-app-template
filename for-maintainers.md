@@ -276,7 +276,11 @@ Check also on the genome user running `df -h` you'll see tghe new size.
 
 ## Creating a new user and database in postgres
 
-Every app should have its used in the database so isolation is ensured between apps.
+Only for apps that use the shared Postgres server. An app that runs its own database inside its
+container needs no step here.
+
+Every app that uses the shared server gets its own database and user, so apps stay isolated
+from each other.
 Connect to the postgres server
 ```bash
 sudo -u postgres psql
