@@ -126,10 +126,9 @@ jobs:
           git config user.name "github-actions[bot]"
       # This can be ignored if you don't plan to build a container on multiple architectures
       ##
-      - name: Update package lists
-        run: sudo apt-get update
-      - name: Install QEMU
-        run: sudo apt-get install --fix-missing qemu-user-static
+      # apt's qemu-user-static is gone from the Ubuntu 26.04 runners (ubuntu-latest).
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
       ##
       # There is an example with 2 architectures, amd64 and arm64. Adapt to your needs
       - name: Build Container Image
