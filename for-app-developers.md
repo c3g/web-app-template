@@ -12,12 +12,20 @@ is needed.
 
 ## DB
 
-If you need a database for the app, make sure that it is compatible with Postgres, it is the
-only supported DB for now.
+If your app needs a database, you have two options:
 
-Make sure that the app is able to read the username and the password, the location and name of
-the database from environment variables or from a podman secret (see
-[Secrets](#secrets) below — this is what most apps should actually use for the password part).
+- **Use the shared Postgres server** on the webapp VM. A maintainer creates a database and a user
+  for your app (see
+  [for-maintainers.md](./for-maintainers.md#creating-a-new-user-and-database-in-postgres)), and
+  your app connects to it over the network.
+- **Run your own database inside your app's container**, with any engine (SQLite, MongoDB,
+  another Postgres...). Store its files under `/data` (see [Data](#data) below), so they are on
+  the app's backed-up volume.
+
+If you use the shared Postgres server, make sure that the app is able to read the username and
+the password, the location and name of the database from environment variables or from a podman
+secret (see [Secrets](#secrets) below — this is what most apps should actually use for the
+password part).
 
 Something in a single var like `MY_APP_DATABASE_URI`
 ```bash
@@ -118,10 +126,9 @@ jobs:
           git config user.name "github-actions[bot]"
       # This can be ignored if you don't plan to build a container on multiple architectures
       ##
-      - name: Update package lists
-        run: sudo apt-get update
-      - name: Install QEMU
-        run: sudo apt-get install --fix-missing qemu-user-static
+      # apt's qemu-user-static is gone from the Ubuntu 26.04 runners (ubuntu-latest).
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
       ##
       # There is an example with 2 architectures, amd64 and arm64. Adapt to your needs
       - name: Build Container Image
@@ -185,7 +192,7 @@ deploy (or a change to how the app runs), share:
   above) and whether your app uses the default release-publish trigger or the
   continuous-deployment variant — it decides which tag (a version, or `latest`) they should
   expect to see move.
-- Your database requirements (see [DB](#db) above) and the exact secret names and target env
+- Your database choice and requirements (see [DB](#db) above) and the exact secret names and target env
   vars you need (see [Secrets](#secrets) above), if you haven't already agreed on those.
 
 ## Authentication & authorization
@@ -208,6 +215,22 @@ Ask, in order:
    and it's not a security boundary.
 3. **Does this app need different users to be able to do different things — some routes or
    actions restricted to specific groups, others open to more?** → Tier 3. Keep reading.
+
+### Apps that bring their own login
+
+Two cases don't fit the questions above, mostly third-party apps you deploy but didn't write:
+
+- **The app has its own user accounts and passwords.** To the infrastructure this is Tier 1:
+  nginx routes straight to the app, and its login is the app's own business. The cost: one more
+  password for users, and removing someone from COmanage doesn't remove their access. Prefer a
+  Tier 2 gate in front of it, so users must also be in the app's COmanage group. They log in
+  twice, but removing access goes back to COmanage.
+- **The app supports OIDC itself** (Grafana, JupyterHub, Nextcloud, GitLab...). It is registered
+  as its own OIDC client and uses its built-in login instead of `c3g-oidc`, so it deploys like
+  Tier 3b: no oauth2-proxy. **The app must refuse anyone who isn't in its COmanage group**,
+  using the groups claim in the token. CILogon logs in anyone from any institution, so an app
+  that only checks "is logged in" is open to the whole research world. If the app can't
+  restrict by group, put a Tier 2 gate in front of it instead.
 
 ### Tier 3, by app type
 
