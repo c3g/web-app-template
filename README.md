@@ -20,7 +20,7 @@ read it once first, then go to the file for your role:
 ## Infrastructure at a glance
 
 Apps run as podman containers, as systemd user services under the `genome` user, on the shared
-webapp VM (`172.16.8.75`) — all apps and their databases currently run on that one host. A
+webapp VM (`prod-appserver-podman-1`) — all apps and their databases currently run on that one host. A
 separate VM runs nginx as the shared edge: every app gets a subdomain under
 `*.c3g-app.sd4h.ca`, reverse-proxied there. A shared Postgres server also runs on the webapp VM:
 an app can use it (with its own database and role), or run any database it likes inside its own

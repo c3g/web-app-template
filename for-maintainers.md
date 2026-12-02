@@ -322,7 +322,7 @@ server {
     	proxy_set_header    X-Real-IP $remote_addr;
     	proxy_set_header    X-Forwarded-For $proxy_add_x_forwarded_for;
     	proxy_set_header    X-Forwarded-Proto $scheme;
-	proxy_pass  http://172.16.8.75:8080;
+	proxy_pass  http://prod-appserver-podman-1:8080;
 	proxy_read_timeout  20d;
     	proxy_buffering off;
 
@@ -339,8 +339,8 @@ server {
 ```
 
 Will work out of the box without any extra DNS or certificate configuration. Also
-`172.16.8.75` is where the webapp are running right now, we will get a proper internal DNS
-setup at some point, I promise.
+`prod-appserver-podman-1` is the webapp VM's name in the internal DNS; nginx resolves it, so
+use the name, not an IP address.
 
 ## GitHub Actions: publishing the container
 
@@ -643,8 +643,8 @@ the app's:
      	proxy_set_header    X-Real-IP $remote_addr;
      	proxy_set_header    X-Forwarded-For $proxy_add_x_forwarded_for;
      	proxy_set_header    X-Forwarded-Proto $scheme;
--	proxy_pass  http://172.16.8.75:8080;
-+	proxy_pass  http://172.16.8.75:<public-port>;
+-	proxy_pass  http://prod-appserver-podman-1:8080;
++	proxy_pass  http://prod-appserver-podman-1:<public-port>;
  	proxy_read_timeout  20d;
      	proxy_buffering off;
    }
