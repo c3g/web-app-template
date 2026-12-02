@@ -383,6 +383,16 @@ deploy:
 | 3a · Full authz | A pod holding the app, an oauth2-proxy container **and** an OPA container. |
 | 3b · Full authz, non-browser clients | A pod holding the app and an OPA container — no oauth2-proxy. The app validates tokens itself. |
 
+Apps that bring their own login (see
+[for-app-developers.md](./for-app-developers.md#apps-that-bring-their-own-login)):
+
+- **Own user accounts**: deploy as Tier 1, or preferably as Tier 2 with an oauth2-proxy gate in
+  front, so access still depends on a COmanage group.
+- **Built-in OIDC login**: no pod is needed unless the app uses OPA; nginx routes straight to the
+  app, as for Tier 3b. Register the app as its own OIDC client in COmanage and give it the client
+  secret as a podman secret. Before going live, check that a CILogon user outside the app's
+  COmanage group is refused.
+
 ### One pod per app (Tiers 2 and 3)
 
 From Tier 2 up, the app no longer runs alone: it gets oauth2-proxy, OPA, or both, next to it.

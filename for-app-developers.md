@@ -216,6 +216,22 @@ Ask, in order:
 3. **Does this app need different users to be able to do different things — some routes or
    actions restricted to specific groups, others open to more?** → Tier 3. Keep reading.
 
+### Apps that bring their own login
+
+Two cases don't fit the questions above, mostly third-party apps you deploy but didn't write:
+
+- **The app has its own user accounts and passwords.** To the infrastructure this is Tier 1:
+  nginx routes straight to the app, and its login is the app's own business. The cost: one more
+  password for users, and removing someone from COmanage doesn't remove their access. Prefer a
+  Tier 2 gate in front of it, so users must also be in the app's COmanage group. They log in
+  twice, but removing access goes back to COmanage.
+- **The app supports OIDC itself** (Grafana, JupyterHub, Nextcloud, GitLab...). It is registered
+  as its own OIDC client and uses its built-in login instead of `c3g-oidc`, so it deploys like
+  Tier 3b: no oauth2-proxy. **The app must refuse anyone who isn't in its COmanage group**,
+  using the groups claim in the token. CILogon logs in anyone from any institution, so an app
+  that only checks "is logged in" is open to the whole research world. If the app can't
+  restrict by group, put a Tier 2 gate in front of it instead.
+
 ### Tier 3, by app type
 
 #### Flask
