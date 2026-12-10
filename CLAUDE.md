@@ -58,4 +58,4 @@ From Tier 2 up, each app runs in its own podman pod (a `pod-<app>.service` unit;
 
 Where they live: `c3g-flask-opa` and `c3g-oidc` are public repos published on PyPI; `c3g.shiny.authz` is a public repo installed from a git tag (`remotes::install_github("c3g/c3g.shiny.authz@vX.Y.Z")`); `c3g-opa-policies` is **private**, so never quote real group names or rules from it in this public repo. All are pre-1.0.
 
-`project_tracking` (with its CLI `pt_cli`) is the worked Tier 3b example and the intended first adopter, but it hasn't migrated yet: no app runs Tier 3 in production, so don't describe it as live.
+`uuid-toolkit` is the first app running Tier 3a in production (oauth2-proxy and OPA in its pod), but its OPA still loads policy files copied onto the VM rather than a bundle, until bundle hosting is in place. `project_tracking` (with its CLI `pt_cli`) is the worked Tier 3b example, but its production instance hasn't migrated yet and still runs behind oauth2-proxy, so don't describe Tier 3b as live.
