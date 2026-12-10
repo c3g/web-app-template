@@ -330,7 +330,7 @@ dots replaced by slashes (package `my_app.authz`, rule `allow` → `"my_app/auth
 Install a tagged release (pre-1.0, so pin it):
 
 ```r
-remotes::install_github("c3g/c3g.shiny.authz@v0.1.0")
+remotes::install_github("c3g/c3g.shiny.authz@v0.2.0")
 ```
 
 The package ships a complete example app in `inst/examples/authz-demo/`.
