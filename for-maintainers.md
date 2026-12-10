@@ -156,7 +156,9 @@ default (see for-app-developers.md).
 app — always prefix a new secret with the app's name (e.g. `MY_APP_DB_PASSWORD`) so it can't
 collide with another app's secret, and so the list stays readable as it grows. (Existing
 secrets on the VM predate this convention and use a mix of naming styles — align new ones to
-this pattern rather than matching whichever older secret happens to be nearby.)
+this pattern rather than matching whichever older secret happens to be nearby.) The one
+exception is a secret shared by every app, such as `OPA_BUNDLES_GHCR_TOKEN` (see
+[Deploying OPA](#deploying-opa-tiers-3a-and-3b)): it belongs to the infrastructure, not to an app.
 
 ### Inspecting what exists
 
@@ -601,8 +603,11 @@ ExecStart=/usr/bin/podman run \
 	--replace \
 	--name <app>-opa \
 	--pod-id-file %t/pod-<app>.pod-id \
+	--secret OPA_BUNDLES_GHCR_TOKEN,type=env,target=GHCR_TOKEN \
+	-v /home/genome/<app>/opa-config.yaml:/config/opa.yaml:ro,Z \
+	-v /home/genome/<app>/opa-persist:/persist:Z,U \
 	docker.io/openpolicyagent/opa:<pinned version, e.g. 1.x.y> \
-	run --server --addr 127.0.0.1:8181 --bundle <bundle URL>
+	run --server --addr 127.0.0.1:8181 --config-file /config/opa.yaml
 ExecStop=/usr/bin/podman stop --ignore --cidfile=%t/%n.ctr-id
 ExecStopPost=/usr/bin/podman rm -f --ignore --cidfile=%t/%n.ctr-id
 Type=notify
@@ -620,14 +625,55 @@ Notes:
 - No `-p`, and OPA listens on `127.0.0.1` only: it must be reachable by its own app and nothing
   else. The app reaches it at `127.0.0.1:8181`, the default in `c3g-flask-opa` and
   `c3g.shiny.authz`.
-- `--bundle <bundle URL>` is where OPA polls its policy from. `c3g-opa-policies` builds each
-  app's bundle with `opa build -b <app-name>/ ... -o <app-name>-bundle.tar.gz` and publishes it
-  to an internal bundle endpoint this VM can poll — point `--bundle` at that URL so policy
-  updates roll out on their own, without a redeploy. `opa run --server --watch <app-name>/`
-  against a local checkout is still the right choice for local development, just not for this
-  VM.
 - One OPA container per app, not shared — each app's bundle only contains that app's policy
   (see `c3g-opa-policies`' isolation principle).
+- `opa run --server --watch <app-name>/` against a local checkout of `c3g-opa-policies` is the
+  right choice for local development, not for this VM.
+
+#### Where OPA gets its policy
+
+`c3g-opa-policies` publishes each app's policy as a private bundle,
+`ghcr.io/c3g/opa-bundles/<app>:<X.Y.Z>`, when someone pushes a tag `<app>-v<X.Y.Z>` there.
+Versions never change once published, and there is no `latest`: each OPA pins one.
+
+Save this as `/home/genome/<app>/opa-config.yaml`, and create the empty folder
+`/home/genome/<app>/opa-persist` next to it:
+
+```yaml
+services:
+  ghcr:
+    url: https://ghcr.io
+    type: oci
+    credentials:
+      bearer:
+        token: "${GHCR_TOKEN}"
+bundles:
+  <app>:
+    service: ghcr
+    resource: ghcr.io/c3g/opa-bundles/<app>:<X.Y.Z>
+    # Serve the last downloaded bundle when ghcr.io is unreachable; without it OPA denies everything.
+    persist: true
+    polling:
+      min_delay_seconds: 60
+      max_delay_seconds: 300
+persistence_directory: /persist
+```
+
+- **The token** is the raw classic token of the `c3g-opa-reader` bot account (scope
+  `read:packages` only), in the podman secret `OPA_BUNDLES_GHCR_TOKEN`. Every app's OPA uses the
+  same secret, so it already exists on the VM. OPA replaces `${GHCR_TOKEN}` with the env var the
+  unit sets from it.
+- **`persist`** saves each downloaded bundle in `opa-persist`. The `:U` on that mount gives the
+  folder to OPA's non-root user; without it OPA can't write there. A brand-new OPA has nothing
+  saved yet, so it denies everything until its first download succeeds.
+- **To ship a new policy release**, change the version in `resource` and restart
+  `<app>-opa.service`. While OPA restarts (a few seconds), the app refuses requests, because the
+  libraries deny when OPA can't be reached.
+- **To check what is running**, look for `Bundle loaded and activated` in
+  `podman logs <app>-opa`, and the bundle's file in `opa-persist/bundles/<app>/`. Its revision is
+  the release tag (`opa inspect` shows it). `/health?bundles` answers 200 once a bundle is
+  active, and it keeps answering 200 after a failed download, so it can't tell a stale bundle
+  from a fresh one.
 
 ### nginx: what changes per tier
 
